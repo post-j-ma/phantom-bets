@@ -14,8 +14,7 @@ android {
         versionCode = 1
         versionName = "1.0.0-beta"
 
-        // *** CHANGE THIS to your Railway URL after deployment ***
-        buildConfigField("String", "BASE_URL", "\"https://phantom-bets.up.railway.app\"")
+        buildConfigField("String", "BASE_URL", "\"https://phantom-bets-production.up.railway.app\"")
     }
 
     buildTypes {
