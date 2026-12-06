@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Admin Stats — Phantom Bets{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-black text-emerald-400 tracking-wide">ADMIN STATS</h1>
+    <p class="text-sm text-gray-500 mt-1">Internal metrics dashboard</p>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider">Total Users</div>
+        <div class="text-2xl font-black text-white mt-1">{{ total_users }}</div>
+        <div class="text-xs text-gray-500 mt-1">{{ pure_users }} pure</div>
+    </div>
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider">Total Bets</div>
+        <div class="text-2xl font-black text-white mt-1">{{ total_bets + total_parlays }}</div>
+        <div class="text-xs text-gray-500 mt-1">{{ total_bets }} straight + {{ total_parlays }} parlays</div>
+    </div>
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider">Total Wagered</div>
+        <div class="text-2xl font-black text-emerald-400 mt-1">{{ total_wagered | currency }}</div>
+        <div class="text-xs text-gray-500 mt-1">fantasy money</div>
+    </div>
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider">Page Views</div>
+        <div class="text-2xl font-black text-white mt-1">{{ total_page_views }}</div>
+        <div class="text-xs text-gray-500 mt-1">{{ total_reloads }} bankroll reloads</div>
+    </div>
+</div>
+
+<!-- 7-Day Charts -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <!-- Signups chart -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider mb-3">Signups (7 days)</div>
+        <div class="flex items-end gap-1 h-24">
+            {% set max_s = [1, signups_7d|map(attribute='count')|max]|max %}
+            {% for day in signups_7d %}
+            <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="text-xs text-gray-400 font-mono">{{ day.count }}</div>
+                <div class="w-full bg-emerald-500/80 rounded-t" style="height: {{ (day.count / max_s * 64)|int }}px; min-height: 2px;"></div>
+                <div class="text-[10px] text-gray-600">{{ day.date }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <!-- Bets chart -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider mb-3">Bets Placed (7 days)</div>
+        <div class="flex items-end gap-1 h-24">
+            {% set max_b = [1, bets_7d|map(attribute='count')|max]|max %}
+            {% for day in bets_7d %}
+            <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="text-xs text-gray-400 font-mono">{{ day.count }}</div>
+                <div class="w-full bg-blue-500/80 rounded-t" style="height: {{ (day.count / max_b * 64)|int }}px; min-height: 2px;"></div>
+                <div class="text-[10px] text-gray-600">{{ day.date }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <!-- Page views chart -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider mb-3">Page Views (7 days)</div>
+        <div class="flex items-end gap-1 h-24">
+            {% set max_v = [1, views_7d|map(attribute='count')|max]|max %}
+            {% for day in views_7d %}
+            <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="text-xs text-gray-400 font-mono">{{ day.count }}</div>
+                <div class="w-full bg-purple-500/80 rounded-t" style="height: {{ (day.count / max_v * 64)|int }}px; min-height: 2px;"></div>
+                <div class="text-[10px] text-gray-600">{{ day.date }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Tables -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+    <!-- Top pages -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider mb-3">Top Pages</div>
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-gray-500 text-xs uppercase">
+                    <th class="text-left pb-2">Path</th>
+                    <th class="text-right pb-2">Views</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for page in top_pages %}
+                <tr class="border-t border-gray-800">
+                    <td class="py-1.5 text-gray-300 font-mono text-xs">{{ page[0] }}</td>
+                    <td class="py-1.5 text-right text-gray-400">{{ page[1] }}</td>
+                </tr>
+                {% endfor %}
+                {% if not top_pages %}
+                <tr><td colspan="2" class="py-4 text-center text-gray-600">No data yet</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Top bettors -->
+    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+        <div class="text-xs text-gray-500 uppercase tracking-wider mb-3">Most Active Bettors</div>
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-gray-500 text-xs uppercase">
+                    <th class="text-left pb-2">User</th>
+                    <th class="text-right pb-2">Bets</th>
+                    <th class="text-right pb-2">Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bettor in top_bettors %}
+                <tr class="border-t border-gray-800">
+                    <td class="py-1.5 text-gray-300 font-medium">{{ bettor[0] }}</td>
+                    <td class="py-1.5 text-right text-gray-400">{{ bettor[1] }}</td>
+                    <td class="py-1.5 text-right {% if bettor[2] >= 100000 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ bettor[2] | currency }}</td>
+                </tr>
+                {% endfor %}
+                {% if not top_bettors %}
+                <tr><td colspan="3" class="py-4 text-center text-gray-600">No data yet</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Sport breakdown -->
+<div class="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-8 max-w-md">
+    <div class="text-xs text-gray-500 uppercase tracking-wider mb-3">Bets by Sport</div>
+    {% if sport_breakdown %}
+    {% set max_sport = sport_breakdown|map(attribute=1)|max %}
+    {% for sport in sport_breakdown %}
+    <div class="flex items-center gap-3 mb-2">
+        <div class="w-12 text-xs font-bold text-gray-300">{{ sport[0] }}</div>
+        <div class="flex-1 bg-gray-800 rounded-full h-5 overflow-hidden">
+            <div class="h-full bg-emerald-500/60 rounded-full flex items-center pl-2" style="width: {{ (sport[1] / max_sport * 100)|int }}%">
+                <span class="text-[10px] font-bold text-white">{{ sport[1] }}</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="text-gray-600 text-sm">No bets yet</p>
+    {% endif %}
+</div>
+
+<div class="text-xs text-gray-600">
+    For detailed web analytics (referrers, devices, locations), check
+    <a href="https://plausible.io/phantom-bets-production.up.railway.app" target="_blank" class="text-emerald-500 hover:underline">Plausible dashboard</a>
+</div>
+{% endblock %}

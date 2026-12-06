@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from database import get_db, init_db
-from models import STARTING_BALANCE, Bet, Game, Parlay, ParlayLeg, User
+from models import STARTING_BALANCE, Bet, Game, PageView, Parlay, ParlayLeg, User
 from odds_service import american_to_decimal, seed_games, settle_games
 
 app = FastAPI()
@@ -433,6 +433,109 @@ async def place_parlay(request: Request, db: Session = Depends(get_db)):
         "success": True,
         "message": f"Parlay placed! {len(validated_legs)} legs for {format_currency(amount)}. Potential payout: {format_currency(payout)}",
         "parlay_id": parlay.id,
+    })
+
+
+@app.middleware("http")
+async def track_page_views(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if not path.startswith("/static") and not path.startswith("/api") and response.status_code == 200:
+        try:
+            db = next(get_db())
+            user_id = request.session.get("user_id")
+            db.add(PageView(path=path, user_id=user_id))
+            db.commit()
+            db.close()
+        except Exception:
+            pass
+    return response
+
+
+# --- Admin stats ---
+
+@app.get("/admin/stats", response_class=HTMLResponse)
+def admin_stats(request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=302)
+
+    from sqlalchemy import func, cast, Date
+
+    total_users = db.query(func.count(User.id)).scalar()
+    total_bets = db.query(func.count(Bet.id)).scalar()
+    total_parlays = db.query(func.count(Parlay.id)).scalar()
+    total_wagered = db.query(func.coalesce(func.sum(Bet.amount), 0)).scalar()
+    parlay_wagered = db.query(func.coalesce(func.sum(Parlay.amount), 0)).scalar()
+    total_reloads = db.query(func.coalesce(func.sum(User.reload_count), 0)).scalar()
+    pure_users = db.query(func.count(User.id)).filter(User.is_pure == True).scalar()
+    total_page_views = db.query(func.count(PageView.id)).scalar()
+
+    today = datetime.utcnow().date()
+    from datetime import timedelta
+
+    signups_7d = []
+    bets_7d = []
+    views_7d = []
+    for i in range(6, -1, -1):
+        day = today - timedelta(days=i)
+        next_day = day + timedelta(days=1)
+        day_dt = datetime(day.year, day.month, day.day)
+        next_dt = datetime(next_day.year, next_day.month, next_day.day)
+
+        s = db.query(func.count(User.id)).filter(
+            User.created_at >= day_dt, User.created_at < next_dt
+        ).scalar()
+        b = db.query(func.count(Bet.id)).filter(
+            Bet.placed_at >= day_dt, Bet.placed_at < next_dt
+        ).scalar()
+        v = db.query(func.count(PageView.id)).filter(
+            PageView.timestamp >= day_dt, PageView.timestamp < next_dt
+        ).scalar()
+        signups_7d.append({"date": day.strftime("%m/%d"), "count": s})
+        bets_7d.append({"date": day.strftime("%m/%d"), "count": b})
+        views_7d.append({"date": day.strftime("%m/%d"), "count": v})
+
+    top_pages = (
+        db.query(PageView.path, func.count(PageView.id).label("hits"))
+        .group_by(PageView.path)
+        .order_by(func.count(PageView.id).desc())
+        .limit(10)
+        .all()
+    )
+
+    top_bettors = (
+        db.query(User.username, func.count(Bet.id).label("bet_count"), User.balance)
+        .join(Bet, Bet.user_id == User.id)
+        .group_by(User.id)
+        .order_by(func.count(Bet.id).desc())
+        .limit(10)
+        .all()
+    )
+
+    sport_breakdown = (
+        db.query(Game.sport, func.count(Bet.id).label("bet_count"))
+        .join(Bet, Bet.game_id == Game.id)
+        .group_by(Game.sport)
+        .order_by(func.count(Bet.id).desc())
+        .all()
+    )
+
+    return templates.TemplateResponse("admin_stats.html", {
+        "request": request, "user": user, "messages": get_flashed(request),
+        "total_users": total_users,
+        "total_bets": total_bets,
+        "total_parlays": total_parlays,
+        "total_wagered": total_wagered + parlay_wagered,
+        "total_reloads": total_reloads,
+        "pure_users": pure_users,
+        "total_page_views": total_page_views,
+        "signups_7d": signups_7d,
+        "bets_7d": bets_7d,
+        "views_7d": views_7d,
+        "top_pages": top_pages,
+        "top_bettors": top_bettors,
+        "sport_breakdown": sport_breakdown,
     })
 
 

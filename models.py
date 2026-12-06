@@ -108,6 +108,15 @@ class Parlay(Base):
     legs = relationship("ParlayLeg", back_populates="parlay", cascade="all, delete-orphan")
 
 
+class PageView(Base):
+    __tablename__ = "page_views"
+
+    id = Column(Integer, primary_key=True)
+    path = Column(String(256), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+
+
 class ParlayLeg(Base):
     __tablename__ = "parlay_legs"
 
