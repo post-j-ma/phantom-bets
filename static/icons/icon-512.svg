@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#030712"/>
+  <rect x="40" y="40" width="432" height="432" rx="80" fill="#10b981" opacity="0.15"/>
+  <text x="256" y="280" fill="#10b981" font-size="192" font-weight="900" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central">PB</text>
+</svg>

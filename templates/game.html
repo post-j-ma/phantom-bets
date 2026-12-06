@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}{{ game.away_team }} @ {{ game.home_team }} — Phantom Bets{% endblock %}
+
+{% block content %}
+<a href="/dashboard" class="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-white mb-4">&larr; Back to games</a>
+
+<div class="max-w-2xl mx-auto">
+    <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden mb-6">
+        <div class="bg-gray-800/50 px-6 py-4 border-b border-gray-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span>{% if game.sport == 'NFL' %}🏈{% elif game.sport == 'NBA' %}🏀{% elif game.sport == 'NHL' %}🏒{% elif game.sport == 'MLB' %}⚾{% endif %}</span>
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">{{ game.sport }}</span>
+                </div>
+                {% if game.status == 'final' %}
+                    <span class="text-xs font-bold text-red-400 uppercase">Final</span>
+                {% else %}
+                    <span class="text-xs text-gray-500">{{ game.commence_time | timeuntil }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="px-6 py-5">
+            <div class="flex items-center justify-between">
+                <div class="space-y-2">
+                    <div class="text-lg font-bold">{{ game.away_team }}</div>
+                    <div class="text-lg font-bold">{{ game.home_team }}</div>
+                </div>
+                {% if game.status == 'final' %}
+                <div class="space-y-2 text-right">
+                    <div class="text-lg font-bold {% if game.away_score > game.home_score %}text-emerald-400{% endif %}">{{ game.away_score }}</div>
+                    <div class="text-lg font-bold {% if game.home_score > game.away_score %}text-emerald-400{% endif %}">{{ game.home_score }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if game.status == 'upcoming' %}
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-6">
+        <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Place Your Bet</h2>
+
+        <form action="/bet" method="POST" id="bet-form">
+            <input type="hidden" name="game_id" value="{{ game.id }}">
+            <input type="hidden" name="bet_type" id="bet_type" value="{{ request.query_params.get('type', 'moneyline') }}">
+            <input type="hidden" name="selection" id="selection" value="{{ request.query_params.get('pick', 'home') }}">
+            <input type="hidden" name="odds" id="odds_val" value="">
+
+            <div class="mb-5">
+                <label class="block text-xs font-medium text-gray-400 mb-2">Bet Type</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectType('moneyline')" data-type="moneyline" class="type-btn py-2 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">Moneyline</button>
+                    <button type="button" onclick="selectType('spread')" data-type="spread" class="type-btn py-2 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">Spread</button>
+                    <button type="button" onclick="selectType('total')" data-type="total" class="type-btn py-2 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">Total</button>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <label class="block text-xs font-medium text-gray-400 mb-2">Pick</label>
+                <div id="pick-moneyline" class="pick-group grid grid-cols-2 gap-2">
+                    <button type="button" onclick="selectPick('away')" data-pick="away" class="pick-btn py-3 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">
+                        {{ game.away_team }}<br><span class="text-xs">{{ game.away_ml | format_odds }}</span>
+                    </button>
+                    <button type="button" onclick="selectPick('home')" data-pick="home" class="pick-btn py-3 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">
+                        {{ game.home_team }}<br><span class="text-xs">{{ game.home_ml | format_odds }}</span>
+                    </button>
+                </div>
+                <div id="pick-spread" class="pick-group grid grid-cols-2 gap-2 hidden">
+                    <button type="button" onclick="selectPick('away')" data-pick="away" class="pick-btn py-3 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">
+                        {{ game.away_team }} {{ game.spread_away | format_spread }}<br><span class="text-xs">{{ game.spread_away_odds | format_odds }}</span>
+                    </button>
+                    <button type="button" onclick="selectPick('home')" data-pick="home" class="pick-btn py-3 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">
+                        {{ game.home_team }} {{ game.spread_home | format_spread }}<br><span class="text-xs">{{ game.spread_home_odds | format_odds }}</span>
+                    </button>
+                </div>
+                <div id="pick-total" class="pick-group grid grid-cols-2 gap-2 hidden">
+                    <button type="button" onclick="selectPick('over')" data-pick="over" class="pick-btn py-3 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">
+                        Over {{ game.total_line }}<br><span class="text-xs">{{ game.over_odds | format_odds }}</span>
+                    </button>
+                    <button type="button" onclick="selectPick('under')" data-pick="under" class="pick-btn py-3 rounded-lg border text-sm font-semibold transition border-gray-700 text-gray-400">
+                        Under {{ game.total_line }}<br><span class="text-xs">{{ game.under_odds | format_odds }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <label class="block text-xs font-medium text-gray-400 mb-2">Wager Amount</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">$</span>
+                    <input type="number" name="amount" id="amount" min="1" max="{{ user.balance | int }}" step="1" required
+                        class="w-full bg-gray-800 border border-gray-700 rounded-lg pl-8 pr-4 py-3 text-white text-lg font-bold placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        placeholder="0" oninput="updatePayout()">
+                </div>
+                <div class="flex gap-2 mt-2">
+                    <button type="button" onclick="setAmount(100)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$100</button>
+                    <button type="button" onclick="setAmount(500)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$500</button>
+                    <button type="button" onclick="setAmount(1000)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$1K</button>
+                    <button type="button" onclick="setAmount(5000)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$5K</button>
+                    <button type="button" onclick="setAmount({{ user.balance | int }})" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">MAX</button>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 rounded-lg p-4 mb-5">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Your odds</span>
+                    <span class="font-bold text-white" id="display-odds">—</span>
+                </div>
+                <div class="flex justify-between text-sm mt-1">
+                    <span class="text-gray-400">Potential payout</span>
+                    <span class="font-bold text-emerald-400 text-lg" id="display-payout">$0.00</span>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg text-sm transition disabled:opacity-40 disabled:cursor-not-allowed" id="submit-btn" disabled>Place Bet</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-6 text-center">
+        <p class="text-gray-400">This game has ended. <a href="/dashboard" class="text-emerald-400 hover:underline">Browse upcoming games</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const oddsMap = {
+    moneyline: { home: {{ game.home_ml }}, away: {{ game.away_ml }} },
+    spread: { home: {{ game.spread_home_odds }}, away: {{ game.spread_away_odds }} },
+    total: { over: {{ game.over_odds }}, under: {{ game.under_odds }} },
+};
+let currentType = '{{ request.query_params.get("type", "moneyline") }}';
+let currentPick = '{{ request.query_params.get("pick", "home") }}';
+
+function selectType(type) {
+    currentType = type;
+    document.getElementById('bet_type').value = type;
+    document.querySelectorAll('.type-btn').forEach(b => {
+        if (b.dataset.type === type) {
+            b.classList.add('border-emerald-500', 'bg-emerald-600/20', 'text-emerald-400');
+            b.classList.remove('border-gray-700', 'text-gray-400');
+        } else {
+            b.classList.remove('border-emerald-500', 'bg-emerald-600/20', 'text-emerald-400');
+            b.classList.add('border-gray-700', 'text-gray-400');
+        }
+    });
+    document.querySelectorAll('.pick-group').forEach(g => g.classList.add('hidden'));
+    document.getElementById('pick-' + type).classList.remove('hidden');
+    const validPicks = Object.keys(oddsMap[type]);
+    if (!validPicks.includes(currentPick)) {
+        selectPick(validPicks[0]);
+    } else {
+        updatePickButtons();
+        updatePayout();
+    }
+}
+
+function selectPick(pick) {
+    currentPick = pick;
+    document.getElementById('selection').value = pick;
+    updatePickButtons();
+    updatePayout();
+}
+
+function updatePickButtons() {
+    const group = document.getElementById('pick-' + currentType);
+    group.querySelectorAll('.pick-btn').forEach(b => {
+        if (b.dataset.pick === currentPick) {
+            b.classList.add('border-emerald-500', 'bg-emerald-600/20', 'text-emerald-400');
+            b.classList.remove('border-gray-700', 'text-gray-400');
+        } else {
+            b.classList.remove('border-emerald-500', 'bg-emerald-600/20', 'text-emerald-400');
+            b.classList.add('border-gray-700', 'text-gray-400');
+        }
+    });
+}
+
+function getOdds() {
+    return oddsMap[currentType]?.[currentPick] || -110;
+}
+
+function calcPayout(amount, odds) {
+    if (odds > 0) return amount + (amount * odds / 100);
+    return amount + (amount * 100 / Math.abs(odds));
+}
+
+function formatOdds(odds) {
+    return odds > 0 ? '+' + odds : '' + odds;
+}
+
+function updatePayout() {
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const odds = getOdds();
+    document.getElementById('odds_val').value = odds;
+    document.getElementById('display-odds').textContent = formatOdds(odds);
+    const payout = amount > 0 ? calcPayout(amount, odds) : 0;
+    document.getElementById('display-payout').textContent = '$' + payout.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    document.getElementById('submit-btn').disabled = amount <= 0;
+}
+
+function setAmount(val) {
+    document.getElementById('amount').value = val;
+    updatePayout();
+}
+
+selectType(currentType);
+selectPick(currentPick);
+</script>
+{% endblock %}

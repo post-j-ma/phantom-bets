@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — Phantom Bets{% endblock %}
+
+{% block content %}
+<h1 class="text-xl font-bold mb-6">Leaderboard</h1>
+
+<div class="flex gap-1 bg-gray-900 rounded-lg p-1 mb-6 max-w-md border border-gray-800">
+    <a href="/leaderboard?tab=pure" class="flex-1 text-center py-2 text-sm font-semibold rounded-md transition {% if active_tab == 'pure' %}bg-emerald-600 text-white{% else %}text-gray-400 hover:text-white{% endif %}">
+        Pure Bankroll
+    </a>
+    <a href="/leaderboard?tab=open" class="flex-1 text-center py-2 text-sm font-semibold rounded-md transition {% if active_tab == 'open' %}bg-emerald-600 text-white{% else %}text-gray-400 hover:text-white{% endif %}">
+        Open Play
+    </a>
+</div>
+
+{% if active_tab == 'pure' %}
+<p class="text-xs text-gray-500 mb-4">Players who have never reloaded. Pure skill, one bankroll.</p>
+{% set leaders = pure_leaders %}
+{% else %}
+<p class="text-xs text-gray-500 mb-4">All players ranked by balance. Unlimited reloads allowed.</p>
+{% set leaders = open_leaders %}
+{% endif %}
+
+{% if leaders %}
+<div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-wider">
+                    <th class="text-center px-4 py-3 font-medium w-12">#</th>
+                    <th class="text-left px-4 py-3 font-medium">Player</th>
+                    <th class="text-right px-4 py-3 font-medium">Balance</th>
+                    <th class="text-right px-4 py-3 font-medium">Net P/L</th>
+                    <th class="text-right px-4 py-3 font-medium">ROI</th>
+                    {% if active_tab == 'open' %}
+                    <th class="text-right px-4 py-3 font-medium">Reloads</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+                {% for player in leaders %}
+                <tr class="{% if player.username == user.username %}bg-emerald-900/10{% endif %} hover:bg-gray-800/50">
+                    <td class="px-4 py-3 text-center">
+                        {% if loop.index == 1 %}
+                            <span class="text-lg">&#x1F947;</span>
+                        {% elif loop.index == 2 %}
+                            <span class="text-lg">&#x1F948;</span>
+                        {% elif loop.index == 3 %}
+                            <span class="text-lg">&#x1F949;</span>
+                        {% else %}
+                            <span class="text-gray-500 font-mono">{{ loop.index }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            {{ avatar_svg(player, 24) }}
+                            <span class="font-semibold text-white">{{ player.username }}</span>
+                            {% if player.username == user.username %}
+                                <span class="text-xs text-emerald-500">(you)</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono font-semibold text-white">{{ player.balance | currency }}</td>
+                    <td class="px-4 py-3 text-right font-mono font-semibold {% if player.net_profit >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">
+                        {% if player.net_profit >= 0 %}+{% endif %}{{ player.net_profit | currency }}
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono {% if player.roi >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">
+                        {% if player.roi >= 0 %}+{% endif %}{{ "%.1f" | format(player.roi) }}%
+                    </td>
+                    {% if active_tab == 'open' %}
+                    <td class="px-4 py-3 text-right text-gray-400">{{ player.reload_count }}</td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-16 text-gray-500">
+    <p class="text-lg mb-2">No players on this leaderboard yet</p>
+    <p class="text-sm">
+        {% if active_tab == 'pure' %}
+            Start betting without reloading to appear here.
+        {% else %}
+            Start betting to appear on the leaderboard.
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+{% endblock %}

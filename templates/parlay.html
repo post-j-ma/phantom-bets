@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Parlay Builder — Phantom Bets{% endblock %}
+
+{% block content %}
+<h1 class="text-xl font-bold mb-6">Parlay Builder</h1>
+
+<div class="grid lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2">
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-5 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Your Parlay Slip</h2>
+                <button onclick="clearSlip()" class="text-xs text-gray-500 hover:text-red-400 transition">Clear All</button>
+            </div>
+
+            <div id="slip-empty" class="text-center py-8 text-gray-500 text-sm hidden">
+                <p class="mb-2">No legs added yet</p>
+                <p>Go to the <a href="/dashboard" class="text-emerald-400 hover:underline">dashboard</a> and click "+ Parlay" on any game.</p>
+            </div>
+
+            <div id="slip-legs" class="space-y-2"></div>
+        </div>
+
+        {% if parlays %}
+        <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-800">
+                <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Parlay History</h2>
+            </div>
+            <div class="divide-y divide-gray-800">
+                {% for p in parlays %}
+                <div class="p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-bold text-white">{{ p.legs | length }}-Leg Parlay</span>
+                            {% if p.status == 'pending' %}
+                                <span class="inline-block px-2 py-0.5 rounded-full bg-yellow-900/40 text-yellow-400 text-xs font-semibold">Pending</span>
+                            {% elif p.status == 'won' %}
+                                <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-400 text-xs font-semibold">Won</span>
+                            {% elif p.status == 'lost' %}
+                                <span class="inline-block px-2 py-0.5 rounded-full bg-red-900/40 text-red-400 text-xs font-semibold">Lost</span>
+                            {% endif %}
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-gray-500">{{ p.placed_at.strftime('%b %d, %I:%M %p') }}</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4 text-sm mb-3">
+                        <div>
+                            <span class="text-gray-500">Wager:</span>
+                            <span class="font-semibold text-white ml-1">{{ p.amount | currency }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500">Odds:</span>
+                            <span class="font-semibold text-white ml-1">{{ p.total_odds_american | format_odds }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500">Payout:</span>
+                            <span class="font-semibold {% if p.status == 'won' %}text-emerald-400{% else %}text-white{% endif %} ml-1">{{ p.potential_payout | currency }}</span>
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        {% for leg in p.legs %}
+                        <div class="flex items-center gap-2 text-xs">
+                            {% if leg.status == 'won' %}
+                                <span class="text-emerald-400">✓</span>
+                            {% elif leg.status == 'lost' %}
+                                <span class="text-red-400">✗</span>
+                            {% elif leg.status == 'push' %}
+                                <span class="text-gray-400">—</span>
+                            {% else %}
+                                <span class="text-yellow-400">●</span>
+                            {% endif %}
+                            <span class="text-gray-400">{{ leg.game.away_team }} @ {{ leg.game.home_team }}</span>
+                            <span class="text-gray-500">{{ leg.bet_type | capitalize }} · {{ leg.selection }}</span>
+                            <span class="text-white font-mono">{{ leg.odds | format_odds }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-5 sticky top-20">
+            <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Parlay Summary</h2>
+
+            <div class="space-y-3 mb-5">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Legs</span>
+                    <span class="font-bold text-white" id="summary-legs">0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Combined Odds</span>
+                    <span class="font-bold text-white" id="summary-odds">—</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Potential Payout</span>
+                    <span class="font-bold text-emerald-400 text-lg" id="summary-payout">$0.00</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-400 mb-2">Wager Amount</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">$</span>
+                    <input type="number" id="parlay-amount" min="1" max="{{ user.balance | int }}" step="1"
+                        class="w-full bg-gray-800 border border-gray-700 rounded-lg pl-8 pr-4 py-3 text-white text-lg font-bold placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        placeholder="0" oninput="updateParlaySummary()">
+                </div>
+                <div class="flex gap-2 mt-2">
+                    <button onclick="setParlayAmount(100)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$100</button>
+                    <button onclick="setParlayAmount(500)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$500</button>
+                    <button onclick="setParlayAmount(1000)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$1K</button>
+                    <button onclick="setParlayAmount(5000)" class="px-3 py-1 bg-gray-800 rounded text-xs font-medium text-gray-400 hover:bg-gray-700">$5K</button>
+                </div>
+            </div>
+
+            <button onclick="submitParlay()" id="parlay-submit"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg text-sm transition disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                Place Parlay
+            </button>
+            <p id="parlay-error" class="text-red-400 text-xs mt-2 hidden"></p>
+            <p id="parlay-min" class="text-gray-500 text-xs mt-2 text-center">Minimum 2 legs required</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var gamesMap = {{ games_map | tojson }};
+
+function getSlip() {
+    try { return JSON.parse(localStorage.getItem('parlaySlip') || '[]'); }
+    catch(e) { return []; }
+}
+
+function saveSlip(slip) {
+    localStorage.setItem('parlaySlip', JSON.stringify(slip));
+    updateParlayBadge();
+}
+
+function americanToDecimal(odds) {
+    if (odds > 0) return 1 + (odds / 100);
+    return 1 + (100 / Math.abs(odds));
+}
+
+function formatOdds(odds) {
+    return odds > 0 ? '+' + odds : '' + odds;
+}
+
+function formatCurrency(n) {
+    return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderSlip() {
+    var slip = getSlip();
+    var container = document.getElementById('slip-legs');
+    var empty = document.getElementById('slip-empty');
+
+    if (slip.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        document.getElementById('parlay-min').classList.remove('hidden');
+    } else {
+        empty.classList.add('hidden');
+        document.getElementById('parlay-min').classList.toggle('hidden', slip.length >= 2);
+        container.innerHTML = slip.map(function(leg, i) {
+            return '<div class="bg-gray-800 rounded-lg p-3 flex items-center justify-between">' +
+                '<div>' +
+                    '<div class="text-sm font-semibold text-white">' + leg.away_team + ' @ ' + leg.home_team + '</div>' +
+                    '<div class="text-xs text-gray-400 mt-0.5">' +
+                        '<span class="text-gray-500">' + leg.sport + '</span> · ' +
+                        leg.bet_type.charAt(0).toUpperCase() + leg.bet_type.slice(1) + ' · ' +
+                        leg.selection + ' <span class="font-mono text-white">' + formatOdds(leg.odds) + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<button onclick="removeLeg(' + i + ')" class="text-gray-500 hover:text-red-400 text-lg ml-3">✕</button>' +
+            '</div>';
+        }).join('');
+    }
+    updateParlaySummary();
+}
+
+function removeLeg(index) {
+    var slip = getSlip();
+    slip.splice(index, 1);
+    saveSlip(slip);
+    renderSlip();
+}
+
+function clearSlip() {
+    localStorage.removeItem('parlaySlip');
+    renderSlip();
+    updateParlayBadge();
+}
+
+function setParlayAmount(val) {
+    document.getElementById('parlay-amount').value = val;
+    updateParlaySummary();
+}
+
+function updateParlaySummary() {
+    var slip = getSlip();
+    var amount = parseFloat(document.getElementById('parlay-amount').value) || 0;
+
+    document.getElementById('summary-legs').textContent = slip.length;
+
+    if (slip.length < 2) {
+        document.getElementById('summary-odds').textContent = '—';
+        document.getElementById('summary-payout').textContent = '$0.00';
+        document.getElementById('parlay-submit').disabled = true;
+        return;
+    }
+
+    var combinedDecimal = 1;
+    slip.forEach(function(leg) { combinedDecimal *= americanToDecimal(leg.odds); });
+
+    var american;
+    if (combinedDecimal >= 2) american = Math.round((combinedDecimal - 1) * 100);
+    else american = Math.round(-100 / (combinedDecimal - 1));
+
+    document.getElementById('summary-odds').textContent = formatOdds(american);
+    var payout = amount > 0 ? amount * combinedDecimal : 0;
+    document.getElementById('summary-payout').textContent = formatCurrency(payout);
+    document.getElementById('parlay-submit').disabled = amount <= 0 || slip.length < 2;
+}
+
+function submitParlay() {
+    var slip = getSlip();
+    var amount = parseFloat(document.getElementById('parlay-amount').value) || 0;
+    var errorEl = document.getElementById('parlay-error');
+    errorEl.classList.add('hidden');
+
+    if (slip.length < 2) return;
+    if (amount <= 0) return;
+
+    var legs = slip.map(function(l) {
+        return { game_id: l.game_id, bet_type: l.bet_type, selection: l.selection, odds: l.odds };
+    });
+
+    document.getElementById('parlay-submit').disabled = true;
+    document.getElementById('parlay-submit').textContent = 'Placing...';
+
+    fetch('/api/parlay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ legs: legs, amount: amount }),
+    })
+    .then(function(resp) { return resp.json(); })
+    .then(function(data) {
+        if (data.success) {
+            localStorage.removeItem('parlaySlip');
+            window.location.href = '/bets';
+        } else {
+            errorEl.textContent = data.error || 'Failed to place parlay.';
+            errorEl.classList.remove('hidden');
+            document.getElementById('parlay-submit').disabled = false;
+            document.getElementById('parlay-submit').textContent = 'Place Parlay';
+        }
+    })
+    .catch(function() {
+        errorEl.textContent = 'Network error. Please try again.';
+        errorEl.classList.remove('hidden');
+        document.getElementById('parlay-submit').disabled = false;
+        document.getElementById('parlay-submit').textContent = 'Place Parlay';
+    });
+}
+
+renderSlip();
+</script>
+{% endblock %}

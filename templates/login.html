@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Phantom Bets — Sign In{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center">
+    <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-black tracking-wider text-emerald-400 mb-1">PHANTOM BETS</h1>
+            <p class="text-gray-500 text-sm">$100K fantasy bankroll. Zero real money. Pure bragging rights.</p>
+        </div>
+
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-6">
+            <div class="flex mb-6 bg-gray-800 rounded-lg p-1" id="auth-tabs">
+                <button onclick="showTab('login')" id="tab-login" class="flex-1 py-2 text-sm font-semibold rounded-md bg-gray-700 text-white">Sign In</button>
+                <button onclick="showTab('register')" id="tab-register" class="flex-1 py-2 text-sm font-semibold rounded-md text-gray-400">Create Account</button>
+            </div>
+
+            <form id="form-login" action="/login" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Username</label>
+                    <input type="text" name="username" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" placeholder="Enter username">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Password</label>
+                    <input type="password" name="password" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" placeholder="Enter password">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg text-sm transition">Sign In</button>
+            </form>
+
+            <form id="form-register" action="/register" method="POST" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Username</label>
+                    <input type="text" name="username" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" placeholder="Pick a username">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Password</label>
+                    <input type="password" name="password" required minlength="4" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" placeholder="Create a password">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg text-sm transition">Create Account &amp; Get $100K</button>
+            </form>
+        </div>
+
+        <p class="text-center text-xs text-gray-600 mt-6">No real money. No deposits. No withdrawals. Just fun.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showTab(tab) {
+    const login = document.getElementById('form-login');
+    const register = document.getElementById('form-register');
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    if (tab === 'login') {
+        login.classList.remove('hidden');
+        register.classList.add('hidden');
+        tabLogin.classList.add('bg-gray-700', 'text-white');
+        tabLogin.classList.remove('text-gray-400');
+        tabRegister.classList.remove('bg-gray-700', 'text-white');
+        tabRegister.classList.add('text-gray-400');
+    } else {
+        register.classList.remove('hidden');
+        login.classList.add('hidden');
+        tabRegister.classList.add('bg-gray-700', 'text-white');
+        tabRegister.classList.remove('text-gray-400');
+        tabLogin.classList.remove('bg-gray-700', 'text-white');
+        tabLogin.classList.add('text-gray-400');
+    }
+}
+</script>
+{% endblock %}

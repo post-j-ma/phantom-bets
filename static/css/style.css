@@ -1,0 +1,587 @@
+:root {
+  --bg-primary: #0f1419;
+  --bg-secondary: #1a1f2e;
+  --bg-card: #1e2538;
+  --bg-card-hover: #252d42;
+  --bg-input: #151b28;
+  --border: #2a3348;
+  --text-primary: #e8eaed;
+  --text-secondary: #8b95a5;
+  --text-muted: #5a6577;
+  --green: #00d632;
+  --green-dim: #00a828;
+  --green-glow: rgba(0, 214, 50, 0.15);
+  --red: #ff4d4d;
+  --yellow: #ffc107;
+  --blue: #4dabf7;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  min-height: 100vh;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* Navbar */
+.navbar {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.nav-brand {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.nav-balance {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--green);
+  transition: border-color 0.2s;
+}
+
+.nav-balance:hover { border-color: var(--green-dim); }
+
+.nav-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.nav-link:hover {
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.05);
+}
+
+.nav-link.active { color: var(--green); }
+
+/* Mobile nav */
+.mobile-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .mobile-toggle { display: block; }
+  .nav-links {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    padding: 12px 0;
+    gap: 4px;
+  }
+  .nav-links.open { display: flex; }
+  .nav-links .nav-link { padding: 10px 16px; }
+}
+
+/* Sport tabs */
+.sport-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sport-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+}
+
+.sport-tab:hover {
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.04);
+}
+
+.sport-tab.active {
+  color: var(--green);
+  background: var(--green-glow);
+  border-color: var(--green-dim);
+}
+
+/* Game cards */
+.game-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 20px;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.game-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--green-dim);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  background: var(--bg-card-hover);
+}
+
+.game-card .teams {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.game-card .team-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.game-card .game-time {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.game-card .score {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Live badge */
+.badge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 77, 77, 0.15);
+  color: var(--red);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.badge-final {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Odds buttons */
+.odds-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 14px;
+  min-width: 80px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.odds-btn .odds-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}
+
+.odds-btn .odds-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.odds-btn:hover {
+  border-color: var(--green-dim);
+  background: var(--green-glow);
+}
+
+.odds-btn.selected,
+.odds-btn input:checked + & {
+  border-color: var(--green);
+  background: var(--green-glow);
+  box-shadow: 0 0 12px rgba(0, 214, 50, 0.1);
+}
+
+input[type="radio"]:checked + .odds-btn {
+  border-color: var(--green);
+  background: var(--green-glow);
+  box-shadow: 0 0 12px rgba(0, 214, 50, 0.1);
+}
+
+/* Bet form */
+.bet-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  font-weight: 600;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s;
+  font-variant-numeric: tabular-nums;
+}
+
+.bet-input:focus { border-color: var(--green); }
+
+.bet-input::placeholder { color: var(--text-muted); }
+
+.btn-bet {
+  background: var(--green);
+  color: #000;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.btn-bet:hover { background: var(--green-dim); }
+.btn-bet:active { transform: scale(0.98); }
+.btn-bet:disabled {
+  background: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* Quick amount buttons */
+.quick-amount {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.quick-amount:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+/* Payout display */
+.payout-display {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.15s;
+}
+
+/* Profile / Stats */
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-value.positive { color: var(--green); }
+.stat-value.negative { color: var(--red); }
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+/* Leaderboard */
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 50px 1fr repeat(4, 100px);
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+
+.leaderboard-row:hover { background: rgba(255,255,255,0.02); }
+
+.leaderboard-row.header {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.rank {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.rank.top-1 { color: #ffd700; }
+.rank.top-2 { color: #c0c0c0; }
+.rank.top-3 { color: #cd7f32; }
+
+@media (max-width: 768px) {
+  .leaderboard-row {
+    grid-template-columns: 40px 1fr repeat(2, 80px);
+  }
+  .leaderboard-row .hide-mobile { display: none; }
+}
+
+/* Bet history table */
+.bet-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 1fr 100px 100px 100px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .bet-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+.bet-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bet-status.won { background: rgba(0,214,50,0.15); color: var(--green); }
+.bet-status.lost { background: rgba(255,77,77,0.15); color: var(--red); }
+.bet-status.pending { background: rgba(255,193,7,0.15); color: var(--yellow); }
+.bet-status.push { background: rgba(139,149,165,0.15); color: var(--text-secondary); }
+
+/* Flash messages */
+.flash {
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+  transition: opacity 0.4s;
+}
+
+.flash.success {
+  background: rgba(0, 214, 50, 0.1);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+}
+
+.flash.error {
+  background: rgba(255, 77, 77, 0.1);
+  border: 1px solid rgba(255, 77, 77, 0.3);
+  color: var(--red);
+}
+
+.flash.info {
+  background: rgba(77, 171, 247, 0.1);
+  border: 1px solid rgba(77, 171, 247, 0.3);
+  color: var(--blue);
+}
+
+/* Reload button */
+.btn-reload {
+  background: none;
+  border: 1px solid var(--yellow);
+  color: var(--yellow);
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-reload:hover {
+  background: rgba(255, 193, 7, 0.1);
+}
+
+/* Auth forms */
+.auth-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px;
+  max-width: 420px;
+  width: 100%;
+}
+
+.auth-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.auth-input:focus { border-color: var(--green); }
+.auth-input::placeholder { color: var(--text-muted); }
+
+/* Pure badge */
+.badge-pure {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 214, 50, 0.1);
+  color: var(--green);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Section header */
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+}
+
+/* Container */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Utility */
+.text-green { color: var(--green); }
+.text-red { color: var(--red); }
+.text-muted { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+.font-mono { font-variant-numeric: tabular-nums; }
+
+/* Odds grid on game page */
+.odds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+/* Game detail matchup */
+.matchup-header {
+  text-align: center;
+  padding: 32px 0;
+}
+
+.matchup-header .vs {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  margin: 0 16px;
+}
+
+.matchup-header .team {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* Bet type section headers */
+.bet-type-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Balance animation */
+@keyframes balancePop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.balance-pop {
+  animation: balancePop 0.3s ease;
+}

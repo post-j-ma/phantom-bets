@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Profile — Phantom Bets{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+    <div class="flex items-center gap-4">
+        {{ avatar_svg(user, 48) }}
+        <div>
+            <h1 class="text-xl font-bold">{{ user.username }}</h1>
+            <div class="text-xs text-gray-500">Member since {{ user.created_at.strftime('%b %Y') }}</div>
+        </div>
+    </div>
+    {% if user.is_pure %}
+        <span class="px-3 py-1 rounded-full bg-emerald-900/30 border border-emerald-700 text-emerald-400 text-xs font-bold uppercase tracking-wider">Pure Player</span>
+    {% endif %}
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+        <div class="text-xs text-gray-500 mb-1">Balance</div>
+        <div class="text-2xl font-bold text-emerald-400">{{ user.balance | currency }}</div>
+    </div>
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+        <div class="text-xs text-gray-500 mb-1">Net Profit / Loss</div>
+        <div class="text-2xl font-bold {% if user.net_profit >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">
+            {% if user.net_profit >= 0 %}+{% endif %}{{ user.net_profit | currency }}
+        </div>
+    </div>
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+        <div class="text-xs text-gray-500 mb-1">ROI</div>
+        <div class="text-2xl font-bold {% if user.roi >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">
+            {% if user.roi >= 0 %}+{% endif %}{{ "%.1f" | format(user.roi) }}%
+        </div>
+    </div>
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+        <div class="text-xs text-gray-500 mb-1">Reloads</div>
+        <div class="text-2xl font-bold {% if user.reload_count == 0 %}text-emerald-400{% else %}text-yellow-400{% endif %}">{{ user.reload_count }}</div>
+        <div class="text-xs text-gray-600 mt-1">{{ user.total_deposited | currency }} deposited</div>
+    </div>
+</div>
+
+<div class="flex gap-3 mb-8">
+    <form action="/reload" method="POST">
+        <button type="submit" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-sm font-medium text-gray-300 transition">
+            Reload $100K
+        </button>
+    </form>
+</div>
+
+<div class="grid md:grid-cols-2 gap-6 mb-8">
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+        <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Betting Stats</h2>
+        <div class="space-y-3">
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-400">Total Bets</span>
+                <span class="font-semibold">{{ stats.total_bets }}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-400">Wins</span>
+                <span class="font-semibold text-emerald-400">{{ stats.wins }}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-400">Losses</span>
+                <span class="font-semibold text-red-400">{{ stats.losses }}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-400">Pushes</span>
+                <span class="font-semibold text-gray-300">{{ stats.pushes }}</span>
+            </div>
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-400">Pending</span>
+                <span class="font-semibold text-yellow-400">{{ stats.pending }}</span>
+            </div>
+            <div class="border-t border-gray-800 pt-3 flex justify-between text-sm">
+                <span class="text-gray-400">Win Rate</span>
+                <span class="font-bold {% if stats.win_rate >= 50 %}text-emerald-400{% else %}text-yellow-400{% endif %}">{{ "%.1f" | format(stats.win_rate) }}%</span>
+            </div>
+            <div class="flex justify-between text-sm">
+                <span class="text-gray-400">Total Wagered</span>
+                <span class="font-semibold">{{ stats.total_wagered | currency }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+        <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Win Rate by Sport</h2>
+        {% if sport_stats %}
+        <div class="space-y-4">
+            {% for sport, ss in sport_stats.items() %}
+            <div>
+                <div class="flex items-center justify-between text-sm mb-1">
+                    <span class="text-gray-300">
+                        {% if sport == 'NFL' %}🏈{% elif sport == 'NBA' %}🏀{% elif sport == 'NHL' %}🏒{% elif sport == 'MLB' %}⚾{% endif %}
+                        {{ sport }}
+                    </span>
+                    <span class="text-xs text-gray-500">{{ ss.wins }}/{{ ss.bets }} &middot; {{ "%.0f" | format(ss.win_rate) }}%</span>
+                </div>
+                <div class="w-full bg-gray-800 rounded-full h-2">
+                    <div class="h-2 rounded-full {% if ss.win_rate >= 55 %}bg-emerald-500{% elif ss.win_rate >= 45 %}bg-yellow-500{% else %}bg-red-500{% endif %}" style="width: {{ ss.win_rate }}%"></div>
+                </div>
+                <div class="text-xs mt-0.5 {% if ss.net >= 0 %}text-emerald-500{% else %}text-red-500{% endif %}">
+                    {% if ss.net >= 0 %}+{% endif %}{{ ss.net | currency }} net
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-gray-500 text-sm">Place some bets to see your stats by sport.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-800">
+        <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Recent Bets</h2>
+    </div>
+    {% if recent_bets %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-wider">
+                    <th class="text-left px-4 py-2 font-medium">Game</th>
+                    <th class="text-left px-4 py-2 font-medium">Bet</th>
+                    <th class="text-right px-4 py-2 font-medium">Wager</th>
+                    <th class="text-center px-4 py-2 font-medium">Result</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+                {% for bet in recent_bets %}
+                <tr>
+                    <td class="px-4 py-2.5 text-white">{{ bet.game.away_team }} @ {{ bet.game.home_team }}</td>
+                    <td class="px-4 py-2.5 text-gray-400 capitalize">{{ bet.bet_type }} &middot; {{ bet.selection }}</td>
+                    <td class="px-4 py-2.5 text-right font-mono text-white">{{ bet.amount | currency }}</td>
+                    <td class="px-4 py-2.5 text-center">
+                        {% if bet.status == 'pending' %}
+                            <span class="text-yellow-400 text-xs font-semibold">Pending</span>
+                        {% elif bet.status == 'won' %}
+                            <span class="text-emerald-400 text-xs font-semibold">+{{ bet.potential_payout | currency }}</span>
+                        {% elif bet.status == 'lost' %}
+                            <span class="text-red-400 text-xs font-semibold">-{{ bet.amount | currency }}</span>
+                        {% else %}
+                            <span class="text-gray-400 text-xs font-semibold">Push</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-8 text-gray-500 text-sm">No bets yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

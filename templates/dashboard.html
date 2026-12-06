@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Phantom Bets{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+    <h1 class="text-xl font-bold">Today's Games</h1>
+    <div class="flex gap-2 overflow-x-auto text-sm" id="sport-filter">
+        <button onclick="filterSport('all')" data-sport="all" class="sport-tab px-3 py-1 rounded-full border border-emerald-500 bg-emerald-600/20 text-emerald-400 font-medium whitespace-nowrap">All Sports</button>
+        {% for sport in sports %}
+        <button onclick="filterSport('{{ sport }}')" data-sport="{{ sport }}" class="sport-tab px-3 py-1 rounded-full border border-gray-700 text-gray-400 font-medium whitespace-nowrap hover:border-gray-500">
+            {% if sport == 'NFL' %}🏈{% elif sport == 'NBA' %}🏀{% elif sport == 'NHL' %}🏒{% elif sport == 'MLB' %}⚾{% endif %} {{ sport }}
+        </button>
+        {% endfor %}
+    </div>
+</div>
+
+{% for sport in sports %}
+<div class="sport-section mb-8 fade-in" data-sport="{{ sport }}">
+    <div class="flex items-center gap-2 mb-3">
+        <span class="text-lg">{% if sport == 'NFL' %}🏈{% elif sport == 'NBA' %}🏀{% elif sport == 'NHL' %}🏒{% elif sport == 'MLB' %}⚾{% endif %}</span>
+        <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">{{ sport }}</h2>
+        <div class="flex-1 h-px bg-gray-800"></div>
+    </div>
+
+    <div class="space-y-2">
+        {% for game in games_by_sport[sport] %}
+        <div class="bg-gray-900 rounded-lg border border-gray-800 hover:border-gray-700 transition">
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3">
+                            <div class="min-w-[140px]">
+                                <div class="text-sm font-semibold text-white">{{ game.away_team }}</div>
+                                <div class="text-sm font-semibold text-white mt-0.5">{{ game.home_team }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        {% if game.status == 'final' %}
+                            <span class="text-red-400 font-medium">Final</span>
+                            <span class="ml-2 text-gray-300">{{ game.away_score }} - {{ game.home_score }}</span>
+                        {% else %}
+                            {{ game.commence_time | timeuntil }}
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if game.status == 'upcoming' %}
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div>
+                        <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-1">Moneyline</div>
+                        <div class="flex gap-1">
+                            <a href="/game/{{ game.id }}?type=moneyline&pick=away" class="odds-btn flex-1 py-1.5 rounded border border-gray-700 text-xs font-semibold {% if game.away_ml > 0 %}text-emerald-400{% else %}text-white{% endif %}">
+                                {{ game.away_ml | format_odds }}
+                            </a>
+                            <a href="/game/{{ game.id }}?type=moneyline&pick=home" class="odds-btn flex-1 py-1.5 rounded border border-gray-700 text-xs font-semibold {% if game.home_ml > 0 %}text-emerald-400{% else %}text-white{% endif %}">
+                                {{ game.home_ml | format_odds }}
+                            </a>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-1">Spread</div>
+                        <div class="flex gap-1">
+                            <a href="/game/{{ game.id }}?type=spread&pick=away" class="odds-btn flex-1 py-1.5 rounded border border-gray-700 text-xs font-semibold text-white">
+                                {{ game.spread_away | format_spread }}
+                            </a>
+                            <a href="/game/{{ game.id }}?type=spread&pick=home" class="odds-btn flex-1 py-1.5 rounded border border-gray-700 text-xs font-semibold text-white">
+                                {{ game.spread_home | format_spread }}
+                            </a>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-1">Total {{ game.total_line }}</div>
+                        <div class="flex gap-1">
+                            <a href="/game/{{ game.id }}?type=total&pick=over" class="odds-btn flex-1 py-1.5 rounded border border-gray-700 text-xs font-semibold text-white">
+                                O {{ game.over_odds | format_odds }}
+                            </a>
+                            <a href="/game/{{ game.id }}?type=total&pick=under" class="odds-btn flex-1 py-1.5 rounded border border-gray-700 text-xs font-semibold text-white">
+                                U {{ game.under_odds | format_odds }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2 flex justify-end">
+                    <button onclick="addToParlay({{ game.id }}, '{{ game.away_team }}', '{{ game.home_team }}', '{{ game.sport }}', {{ game.home_ml }}, {{ game.away_ml }})"
+                        class="parlay-add-btn text-[10px] px-2 py-0.5 rounded border border-gray-700 text-gray-500 hover:text-emerald-400 hover:border-emerald-500 transition font-medium"
+                        data-game-id="{{ game.id }}">
+                        + Parlay
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endfor %}
+
+{% if not sports %}
+<div class="text-center py-16 text-gray-500">
+    <p class="text-lg mb-2">No games available right now</p>
+    <p class="text-sm">Check back soon — new games are added regularly.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterSport(sport) {
+    document.querySelectorAll('.sport-tab').forEach(btn => {
+        if (btn.dataset.sport === sport) {
+            btn.classList.add('border-emerald-500', 'bg-emerald-600/20', 'text-emerald-400');
+            btn.classList.remove('border-gray-700', 'text-gray-400');
+        } else {
+            btn.classList.remove('border-emerald-500', 'bg-emerald-600/20', 'text-emerald-400');
+            btn.classList.add('border-gray-700', 'text-gray-400');
+        }
+    });
+    document.querySelectorAll('.sport-section').forEach(sec => {
+        sec.style.display = (sport === 'all' || sec.dataset.sport === sport) ? '' : 'none';
+    });
+}
+
+function addToParlay(gameId, away, home, sport, homeMl, awayMl) {
+    var slip = JSON.parse(localStorage.getItem('parlaySlip') || '[]');
+    if (slip.some(l => l.game_id === gameId)) {
+        slip = slip.filter(l => l.game_id !== gameId);
+        localStorage.setItem('parlaySlip', JSON.stringify(slip));
+        updateParlayBadge();
+        markParlayButtons();
+        return;
+    }
+    slip.push({
+        game_id: gameId,
+        away_team: away,
+        home_team: home,
+        sport: sport,
+        bet_type: 'moneyline',
+        selection: 'home',
+        odds: homeMl,
+        pick_label: home + ' ML ' + (homeMl > 0 ? '+' : '') + homeMl,
+    });
+    localStorage.setItem('parlaySlip', JSON.stringify(slip));
+    updateParlayBadge();
+    markParlayButtons();
+}
+
+function markParlayButtons() {
+    var slip = JSON.parse(localStorage.getItem('parlaySlip') || '[]');
+    var ids = new Set(slip.map(l => l.game_id));
+    document.querySelectorAll('.parlay-add-btn').forEach(btn => {
+        var gid = parseInt(btn.dataset.gameId);
+        if (ids.has(gid)) {
+            btn.textContent = '✓ In Parlay';
+            btn.classList.add('text-emerald-400', 'border-emerald-500');
+            btn.classList.remove('text-gray-500', 'border-gray-700');
+        } else {
+            btn.textContent = '+ Parlay';
+            btn.classList.remove('text-emerald-400', 'border-emerald-500');
+            btn.classList.add('text-gray-500', 'border-gray-700');
+        }
+    });
+}
+markParlayButtons();
+</script>
+{% endblock %}
