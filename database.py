@@ -27,4 +27,12 @@ def get_db():
 
 
 def init_db():
+    from sqlalchemy import inspect, text
     Base.metadata.create_all(bind=engine)
+    inspector = inspect(engine)
+    user_cols = [c["name"] for c in inspector.get_columns("users")]
+    with engine.begin() as conn:
+        if "is_admin" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN is_admin BOOLEAN DEFAULT 0"))
+    if "page_views" not in inspector.get_table_names():
+        Base.metadata.tables["page_views"].create(bind=engine)
