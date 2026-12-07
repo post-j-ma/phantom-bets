@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import datetime
 
 from fastapi import Depends, FastAPI, Form, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -541,6 +541,23 @@ def admin_stats(request: Request, db: Session = Depends(get_db)):
         "top_bettors": top_bettors,
         "sport_breakdown": sport_breakdown,
     })
+
+
+BASE_URL = "https://phantom-bets-production.up.railway.app"
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots_txt():
+    return f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: {BASE_URL}/sitemap.xml\n"
+
+
+@app.get("/sitemap.xml", response_class=PlainTextResponse)
+def sitemap_xml():
+    pages = ["/", "/login", "/leaderboard"]
+    urls = "\n".join(
+        f"  <url><loc>{BASE_URL}{p}</loc></url>" for p in pages
+    )
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n'
 
 
 if __name__ == "__main__":
