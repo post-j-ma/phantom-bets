@@ -24,6 +24,7 @@ class User(Base):
     total_deposited = Column(Float, default=STARTING_BALANCE)
     reload_count = Column(Integer, default=0)
     is_pure = Column(Boolean, default=True)
+    is_admin = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     bets = relationship("Bet", back_populates="user")
