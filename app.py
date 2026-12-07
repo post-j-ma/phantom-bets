@@ -179,7 +179,7 @@ def login_page(request: Request, db: Session = Depends(get_db)):
 @app.post("/login")
 def login(request: Request, username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == username).first()
-    if not user or not bcrypt.verify(password, user.password_hash):
+    if not user or not bcrypt.verify(password[:72], user.password_hash):
         flash(request, "Invalid username or password.", "error")
         return RedirectResponse("/login", status_code=302)
     request.session["user_id"] = user.id
@@ -199,7 +199,7 @@ def register(request: Request, username: str = Form(...), password: str = Form(.
         flash(request, "Username already taken.", "error")
         return RedirectResponse("/login", status_code=302)
     is_first_user = db.query(User).count() == 0
-    user = User(username=username, password_hash=bcrypt.hash(password), is_admin=is_first_user)
+    user = User(username=username, password_hash=bcrypt.hash(password[:72]), is_admin=is_first_user)
     db.add(user)
     db.commit()
     request.session["user_id"] = user.id
